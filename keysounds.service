@@ -1,0 +1,11 @@
+[Unit]
+Description=Keyscreams keyboard sounds
+
+[Service]
+EnvironmentFile=%h/.config/keyscreams/config
+ExecStart=%h/.local/bin/keysounds
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
