@@ -15,7 +15,7 @@ rule=70-keyscreams.rules
 cc -O2 -Wall -Wextra main.c -o keysounds
 
 # Keep the original setup working without sourcing a config as shell code.
-if cmp -s keysounds.conf "$unit.d/keysounds.conf"; then
+if grep -Fqx "EnvironmentFile=%h/.config/config" "$unit.d/keysounds.conf" 2>/dev/null; then
     config="$HOME/.config/config"
 fi
 if ! grep -qs '^sound=' "$config"; then
@@ -31,6 +31,7 @@ if ! cmp -s "$rule" "/etc/udev/rules.d/$rule"; then
 fi
 
 install -Dm755 keysounds "$HOME/.local/bin/keysounds"
+install -Dm755 config.sh "$HOME/.local/bin/keyscreams"
 if [ ! -e "$unit" ]; then
     install -Dm644 keysounds.service "$unit"
 fi

@@ -6,13 +6,34 @@ fail() {
     exit 1
 }
 
+# systemd cannot stop copies launched directly from a terminal.
+stop_manual_copies() {
+    project=$(realpath "$(dirname "$0")")
+    for pid in $(pgrep -u "$(id -u)" -x keysounds); do
+        exe=$(readlink "/proc/$pid/exe") || continue
+        case "${exe% (deleted)}" in
+            "$project/keysounds"|"$HOME/.local/bin/keysounds")
+                kill -TERM "$pid"
+                echo "Stopped manual copy (PID $pid)."
+                ;;
+        esac
+    done
+}
+
 usage="Usage: ./config.sh path/to/sound.wav | --start | --stop | --enable | --disable"
 [ "$#" -eq 1 ] || fail "$usage"
 case "$1" in
     --start)   exec systemctl --user start keysounds.service ;;
-    --stop)    exec systemctl --user stop keysounds.service ;;
     --enable)  exec systemctl --user enable --now keysounds.service ;;
-    --disable) exec systemctl --user disable --now keysounds.service ;;
+    --stop|--disable)
+        if [ "$1" = --disable ]; then
+            systemctl --user disable --now keysounds.service
+        else
+            systemctl --user stop keysounds.service
+        fi
+        stop_manual_copies
+        exit 0
+        ;;
     --help|-h) echo "$usage"; exit 0 ;;
     --*)       fail "$usage" ;;
 esac
@@ -30,7 +51,7 @@ esac
 service="$HOME/.config/systemd/user/keysounds.service"
 override="$service.d/keysounds.conf"
 config="$HOME/.config/keyscreams/config"
-if cmp -s "$(dirname "$0")/keysounds.conf" "$override"; then
+if grep -Fqx "EnvironmentFile=%h/.config/config" "$override" 2>/dev/null; then
     config="$HOME/.config/config"
 fi
 
